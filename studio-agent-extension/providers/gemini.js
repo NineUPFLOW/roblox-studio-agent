@@ -483,7 +483,7 @@ const ZSProvider = (() => {
         if (t.length > 8 && t.length < 600 && RE.contextLimit.test(t)) return t.slice(0, 240);
       }
     } catch {}
-    if (!getEditor()) return "The input box disappeared (session ended?).";
+    if (!getEditor()) return "Поле ввода исчезло (сессия закончилась?).";
     return null;
   }
   const isTooLongMsg = (text) => RE.tooLong.test(text);
@@ -691,8 +691,8 @@ const ZSProvider = (() => {
     // Gemini drifts away from emitting tool blocks after a while in long
     // sessions - observed live, model behavior, not something the prompt fixes.
     unstableWarning:
-      "Gemini tends to stop using the Roblox tools after a while in long sessions (model behavior, not the extension). " +
-      "If it starts answering in plain text instead of acting, remind it to use the commands - or start a new session.",
+      "В долгих сессиях Gemini со временем перестаёт использовать инструменты Roblox (поведение модели, не расширения). " +
+      "Если он отвечает обычным текстом вместо действий, напомните ему про команды или начните новую сессию.",
     init({ diag: d } = {}) { if (d) diag = d; },
     // turns
     allItems, isUserItem, isAssistantItem, itemText, classifyText,

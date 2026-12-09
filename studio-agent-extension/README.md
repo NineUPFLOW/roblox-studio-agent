@@ -65,6 +65,7 @@ background.js         WebSocket to the local bridge (provider-agnostic)
 Smoke tests (plain Node, no dependencies - run them from this directory):
 
 - `node test-parser.js` - the command parser (`core/parser.js`).
+- `node test-generic.js` - `providers/generic.js` site selection and input-length cap.
 - `node test-chatgpt.js` - ChatGPT reply reading (`providers/chatgpt.js`),
   driven against a stub DOM: CodeMirror line joining, the `data-zs-cm`
   MAIN-world tap that long code blocks depend on, and subtree exclusion.

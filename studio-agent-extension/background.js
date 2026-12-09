@@ -13,7 +13,7 @@ const URL = `ws://127.0.0.1:${PORT}`;
 // Chat sites where a Studio Agent provider content script runs. Status pushes go
 // to every tab matching these. Add the new provider's URL pattern here (and in
 // manifest.json content_scripts + host_permissions) when integrating another AI.
-const PROVIDER_URLS = ["https://chat.deepseek.com/*", "https://chatgpt.com/*", "https://chat.openai.com/*", "https://gemini.google.com/*", "https://www.kimi.ai/*", "https://kimi.ai/*", "https://chat.z.ai/*", "https://chat.qwen.ai/*", "https://arena.ai/*", "https://www.meta.ai/*", "https://meta.ai/*", "https://app.all-hands.dev/*"];
+const PROVIDER_URLS = ["https://chat.deepseek.com/*", "https://chatgpt.com/*", "https://chat.openai.com/*", "https://gemini.google.com/*", "https://www.kimi.ai/*", "https://kimi.ai/*", "https://chat.z.ai/*", "https://chat.qwen.ai/*", "https://arena.ai/*", "https://www.meta.ai/*", "https://meta.ai/*", "https://app.all-hands.dev/*", "https://claude.ai/*", "https://grok.com/*", "https://www.perplexity.ai/*", "https://perplexity.ai/*", "https://www.google.com/search*", "https://alice.yandex.ru/*"];
 
 const RECONNECT_MIN = 1000;
 const RECONNECT_MAX = 5000;
@@ -349,6 +349,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         sendResponse(r);
         break;
       }
+      case "set_enabled": {
+        // Master switch: persist, mark the toolbar icon, and reload every open
+        // chat tab so its content script starts (or stays dormant) accordingly.
+        await chrome.storage.local.set({ zsDisabled: !msg.enabled });
+        applyBadge(!msg.enabled);
+        const tabs = await chrome.tabs.query({ url: PROVIDER_URLS });
+        for (const t of tabs) chrome.tabs.reload(t.id).catch(() => {});
+        sendResponse({ ok: true });
+        break;
+      }
       case "reconnect":
         reconnectDelay = RECONNECT_MIN;
         connect();
@@ -360,6 +370,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   })();
   return true; // async sendResponse
 });
+
+function applyBadge(disabled) {
+  chrome.action.setBadgeText({ text: disabled ? "ВЫКЛ" : "" });
+  chrome.action.setBadgeBackgroundColor({ color: "#6b7280" });
+}
+chrome.storage.local.get("zsDisabled").then((r) => applyBadge(!!r.zsDisabled)).catch(() => {});
 
 // Wake/keepalive hooks.
 chrome.runtime.onStartup.addListener(connect);

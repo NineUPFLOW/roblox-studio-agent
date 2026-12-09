@@ -992,3 +992,14 @@ html.zs-light .zs-tip-opt:hover { background: rgba(0, 0, 0, 0.09); }
 html.zs-light #zs-set-status,
 html.zs-light #zs-mcp-status,
 html.zs-light .zs-tip-sub { color: #6b7280; }
+
+/* providers/generic.js sites: the turn keeps its identity across re-renders, so
+   a .zs-cmd-mask turn re-hides every recreated code card with no flash. */
+html.zs-site-claude .zs-cmd-mask [role="group"][aria-label$=" code"],
+html.zs-site-grok .zs-cmd-mask [data-code-card],
+html.zs-site-perplexity .zs-cmd-mask pre,
+html.zs-site-alice .zs-cmd-mask [data-testid="codeblock"],
+html.zs-site-google .zs-cmd-mask [class*="aiModeUiCodeBlock"] { display: none !important; }
+/* Google AI Mode: the user's query bubble is drawn by an ancestor of the
+   role=heading span we mark - hide that whole bubble. */
+html.zs-site-google div:has(> div > div > span[role="heading"].zs-hidden) { display: none !important; }

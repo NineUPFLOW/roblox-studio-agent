@@ -578,16 +578,16 @@ const ZSProvider = (() => {
 
   function modeWarning() {
     if (q1(S.launchAutomate)) {
-      return "OpenHands Canvas is in “Automate” mode: your message would become an " +
-             "automation's prompt instead of a chat. Click “Code” above the input, then Start.";
+      return "OpenHands Canvas в режиме «Automate»: ваше сообщение станет " +
+             "промптом автоматизации, а не чатом. Нажмите «Code» над полем ввода, затем Start.";
     }
     if (q1(S.automation)) {
-      return "This is the OpenHands Automations composer, not a chat. Start a " +
-             "normal conversation at app.all-hands.dev/canvas/ and run Studio Agent there.";
+      return "Это поле Automations в OpenHands, а не чат. Начните " +
+             "обычный диалог на app.all-hands.dev/canvas/ и запустите Studio Agent там.";
     }
     if (inPlanMode()) {
-      return "OpenHands Canvas is in Plan mode, which only writes a plan and never " +
-             "runs tools. Switch the composer to Code mode, then Start.";
+      return "OpenHands Canvas в режиме Plan: он только пишет план и не " +
+             "запускает инструменты. Переключите поле на режим Code, затем нажмите Start.";
     }
     return "";
   }
@@ -627,17 +627,17 @@ const ZSProvider = (() => {
     } catch {}
     if (!getEditor()) {
       return chatIsEmpty()
-        ? "The OpenHands Canvas composer is not on this page - open a chat at " +
-          "https://app.all-hands.dev/canvas/ (a sign-in page or a settings tab has no input box)."
-        : "The input box disappeared (session ended or the conversation was closed).";
+        ? "На этой странице нет поля ввода OpenHands Canvas - откройте чат на " +
+          "https://app.all-hands.dev/canvas/ (на странице входа и в настройках поля ввода нет)."
+        : "Поле ввода исчезло (сессия закончилась или диалог закрыт).";
     }
     // Plan can be toggled mid-session (composer menu or the /plan skill); a turn
     // spent there ends in a planning document, never a Studio command - abort
     // with a clear reason instead of timing out.
     if (inPlanMode()) {
-      return "OpenHands switched this chat to Plan mode: it will only write a plan " +
-             "and never run the Studio commands. Switch the composer back to Code " +
-             "(the overflow menu on the input card), then send again.";
+      return "OpenHands переключил чат в режим Plan: он будет только писать план " +
+             "и не выполнит команды Studio. Верните режим Code " +
+             "(меню «⋯» на карточке ввода) и отправьте снова.";
     }
     return null;
   }

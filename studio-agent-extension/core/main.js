@@ -11,9 +11,13 @@
 // site-specific goes through P (the provider). Our OWN UI (panel, chips,
 // banners…) is plain DOM we create ourselves and is allowed here.
 
-(() => {
+(async () => {
   "use strict";
   const P = ZSProvider;
+  // No provider for this page (e.g. a normal Google search, not AI Mode).
+  if (!P) return;
+  // Master switch in the toolbar popup: when off, the content script does nothing.
+  try { if ((await chrome.storage.local.get("zsDisabled")).zsDisabled) return; } catch {}
   const T = P.timings;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const log = (...a) => console.log("[studio-agent]", ...a);
@@ -127,6 +131,11 @@
     { name: "Arena", url: "https://arena.ai/text/direct" },
     { name: "Meta AI", url: "https://www.meta.ai/" },
     { name: "OpenHands", url: "https://app.all-hands.dev/canvas/" },
+    { name: "Claude", url: "https://claude.ai/new" },
+    { name: "Grok", url: "https://grok.com/" },
+    { name: "Perplexity", url: "https://www.perplexity.ai/" },
+    { name: "Алиса", url: "https://alice.yandex.ru/" },
+    { name: "Google AI Mode", url: "https://www.google.com/search?udm=50" },
   ];
 
   const A = {
@@ -348,9 +357,9 @@
       // themselves instead of watching a stuck bar.
       if (!messageSent && !landed() && !A.stop) {
         diag("send.failed", { tries });
-        ui.banner("warn", "Message could not be sent",
-          `${P.displayName} did not accept the injected message after ${tries} attempts. ` +
-          `Send a short message yourself (e.g. "continue") to resume the agent.`);
+        ui.banner("warn", "Не удалось отправить сообщение",
+          `${P.displayName} не принял сообщение агента после ${tries} попыток. ` +
+          `Отправьте короткое сообщение сами (например, "continue"), чтобы агент продолжил.`);
       }
       return base;
     } finally {
@@ -553,7 +562,7 @@
       // genuinely still generating. A model writing a big command (a 3799-char
       // execute_luau seen live on GLM) can pause >STABLE_MS between tokens - that
       // is a mid-write gap, NOT a wedged stop button on a COMPLETE reply. Firing
-      // here parsed the half-written JSON and stamped a false "bad JSON" error
+      // here parsed the half-written JSON and stamped a false "неверный JSON" error
       // while GLM was still typing. RESPONSE_TIMEOUT still bounds a truly stuck one.
       const stuckDone = started && d.reply && Date.now() - lastChangeAt > STABLE_MS &&
         !(gen && ZSParse.hasOpenToolBlock(d.reply));
@@ -627,7 +636,7 @@
       // real text a tick ago, classify that text - see lastGoodReply above.
       let r = d.reply;
       if (!r && lastGoodReply) { r = lastGoodReply; diag("reply.blankReadFallback", { len: r.length }); }
-      // "Conversation too long" / "server busy" notices are always SHORT system
+      // "Слишком длинный диалог" / "server busy" notices are always SHORT system
       // messages; gating on a short reply stops the model's own long output
       // (which may quote those phrases) from tripping them.
       if (r.length < 400 && P.isTooLongMsg(r)) return { kind: "too_long" };
@@ -655,7 +664,7 @@
       // A/B "carousel" turn (Qwen): while it is unresolved the site REMOVES the
       // composer from the DOM (validated live: getEditor() is null), so we can't
       // send the tool result until a candidate is picked - and the read reply is a
-      // partial candidate, so a command there looks "cut off". Per the product rule
+      // partial candidate, so a command there looks "оборвано". Per the product rule
       // we use the FIRST candidate: wait for BOTH candidates to finish generating
       // (you can't select mid-stream), then auto-select Response 1. That collapses
       // the carousel to a normal turn - composer returns - and the normal parse/run
@@ -1061,8 +1070,8 @@
     // text instead of a result. Surface it as a proper environment ERROR so the
     // model stops and tells the user, instead of treating it as tool output.
     if (r.ok && /Unable to find an active Studio instance|previously active Studio has disconnected/i.test(r.text || "")) {
-      ui.banner("warn", "Roblox Studio is not connected",
-        "Open your place in Roblox Studio and enable the MCP server (Assistant AI → … → Manage MCP Servers → Enable Studio as MCP Server), then try again.");
+      ui.banner("warn", "Roblox Studio не подключён",
+        "Откройте ваш плейс в Roblox Studio и включите MCP-сервер (Assistant AI → … → Manage MCP Servers → Enable Studio as MCP Server), затем повторите.");
       return ZS.FEEDBACK.studioOffline;
     }
     // The Roblox MCP reports missing/invalid required parameters as a SUCCESS
@@ -1117,10 +1126,10 @@
     // Orphaned content script - a page reload is the only cure, so say exactly
     // that instead of blaming the bridge (see bg / isContextInvalidated).
     if (r.kind === "stale-extension") {
-      ui.banner("warn", "Reload this page",
-        "Studio Agent was updated or reloaded while this tab was open, so this page is running an " +
-        "old copy of it and commands can no longer run. Reload the page (F5) to reconnect - your " +
-        "bridge and Roblox Studio are unaffected.");
+      ui.banner("warn", "Перезагрузите страницу",
+        "Studio Agent был обновлён или перезагружен, пока вкладка была открыта, поэтому страница " +
+        "работает со старой копией и команды больше не выполняются. Перезагрузите страницу (F5), чтобы " +
+        "переподключиться - мост и Roblox Studio не затронуты.");
       diag("bridge.staleExtension", { name, error: r.error });
       return ZS.FEEDBACK.staleExtension;
     }
@@ -1195,7 +1204,7 @@
     if (!/^[[{]/.test(body) || body.length > 200000) return null;
     let v;
     try { v = JSON.parse(body); } catch { return null; }
-    if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? "" : "s"}`;
+    if (Array.isArray(v)) return `${v.length} эл.`;
     if (!v || typeof v !== "object") return null;
     const keys = Object.keys(v);
     // The common MCP shape: one wrapper key holding the list. Its name is already
@@ -1211,7 +1220,7 @@
       .filter((k) => v[k] === null || typeof v[k] !== "object")
       .map((k) => `${k}: ${v[k]}`);
     if (scalars.length) return scalars.join(", ").slice(0, 44);
-    return `${keys.length} field${keys.length === 1 ? "" : "s"}`;
+    return `${keys.length} полей`;
   }
 
   function outSummary(feedback) {
@@ -1231,7 +1240,7 @@
     }
     first = first.slice(0, 44);
     if (isErr) return first;
-    return lines > 1 ? `${first} · ${lines} lines` : first;
+    return lines > 1 ? `${first} · ${lines} стр.` : first;
   }
 
   // Full args / code, shown in a tool chip's expandable body.
@@ -1287,18 +1296,18 @@
         if (A.stop || res.kind === "stopped") break;
 
         if (res.kind === "context_limit") {
-          ui.banner("limit", `${P.displayName} reached its context limit`,
-            (res.detail || "") + "  -  open a new chat to start fresh.");
+          ui.banner("limit", `${P.displayName}: достигнут лимит контекста`,
+            (res.detail || "") + "  -  откройте новый чат, чтобы начать заново.");
           break;
         }
         if (res.kind === "too_long") {
-          ui.banner("limit", "Conversation too long",
-            `${P.displayName} reports the conversation is getting too long. Start a new session.`);
+          ui.banner("limit", "Слишком длинный диалог",
+            `${P.displayName} сообщает, что диалог стал слишком длинным. Начните новую сессию.`);
           break;
         }
         if (res.kind === "timeout") {
-          ui.banner("warn", `No response from ${P.displayName}`,
-            `${P.displayName} did not respond in time. The loop has stopped.`);
+          ui.banner("warn", `${P.displayName} не отвечает`,
+            `${P.displayName} не ответил вовремя. Цикл остановлен.`);
           break;
         }
         // A genuinely empty turn is effectively never produced (the warm-up guard
@@ -1308,9 +1317,9 @@
         // explanation anywhere. Say what happened.
         if (res.kind === "empty") {
           diag("empty.end");
-          ui.banner("warn", `${P.displayName} returned an empty reply`,
-            `The turn produced no text, so the agent loop stopped. Nothing was run. ` +
-            `Ask ${P.displayName} to continue, or press Start again in a new chat.`);
+          ui.banner("warn", `${P.displayName} вернул пустой ответ`,
+            `Ответ без текста, поэтому цикл агента остановлен. Ничего не выполнено. ` +
+            `Попросите ${P.displayName} продолжить или нажмите Start заново в новом чате.`);
           break;
         }
 
@@ -1328,13 +1337,13 @@
               continue; // same turn resumes (base unchanged)
             }
             diag("truncated.sendFallback");
-            ui.toast("Reply was cut off, resuming…");
+            ui.toast("Ответ оборвался, продолжаю…");
             base = await submitAndGetBase(ZS.FEEDBACK.truncated);
             continue;
           }
           if (res.text) break; // give up resuming; keep what we have as the answer
-          ui.banner("warn", "Reply kept getting cut off",
-            "The model repeatedly hit its length limit. Try a shorter request or start a new session.");
+          ui.banner("warn", "Ответ постоянно обрывается",
+            "Модель несколько раз упёрлась в лимит длины. Попробуйте запрос короче или начните новую сессию.");
           break;
         }
         truncCount = 0;
@@ -1347,14 +1356,14 @@
           // execute_blender_code).
           const failName = ZSParse.toolNameFromText(res.raw || "") || "command";
           if (res.item) {
-            const detail = res.reason === "unclosed" ? "cut off"
-              : res.reason === "luaOpener" ? "missing ###LUA###"
-              : res.reason === "envelope" ? "bad format"
+            const detail = res.reason === "unclosed" ? "оборвано"
+              : res.reason === "luaOpener" ? "нет ###LUA###"
+              : res.reason === "envelope" ? "неверный формат"
               // DSML is not JSON at all - it is DeepSeek's own markup - so the
-              // default "bad JSON" would send the user (and anyone reading a bug
+              // default "неверный JSON" would send the user (and anyone reading a bug
               // report) looking for a syntax slip that does not exist.
-              : res.reason === "dsml" ? "wrong format"
-              : "bad JSON";
+              : res.reason === "dsml" ? "неверный формат"
+              : "неверный JSON";
             decorate.toolBox(res.item, failName, "err", detail, true, "", ZS.toolCategory(failName));
           }
           // Pass the detected command name so the feedback only offers the
@@ -1418,7 +1427,7 @@
             // never repaints it ✓ done once generation ends (the real cause of a
             // stopped call still going green a moment later).
             if (res.item) { res.item.dataset.zStopped = "1"; rememberHalted(res.item); }
-            decorate.toolBox(res.item, call.tool, "err", "stopped", true, "", category);
+            decorate.toolBox(res.item, call.tool, "err", "остановлено", true, "", category);
             break;
           }
           const isErr = feedbackIsError(feedback);
@@ -1497,7 +1506,7 @@
       }
     } catch (e) {
       diag("loop.error", { msg: String((e && e.message) || e) });
-      ui.banner("warn", "Internal loop error", String((e && e.message) || e));
+      ui.banner("warn", "Внутренняя ошибка цикла", String((e && e.message) || e));
     } finally {
       A.running = false;
       A.stop = false;
@@ -1641,11 +1650,11 @@
     if (A.toolRunning && A.toolItem) {
       A.toolItem.dataset.zStopped = "1";
       rememberHalted(A.toolItem);
-      decorate.toolBox(A.toolItem, A.toolName, "err", "stopped", true, "", ZS.toolCategory(A.toolName));
+      decorate.toolBox(A.toolItem, A.toolName, "err", "остановлено", true, "", ZS.toolCategory(A.toolName));
     }
-    ui.markStopping();    // instant feedback: button → "⏳ Stopping…", disabled
+    ui.markStopping();    // instant feedback: button → "⏳ Остановка…", disabled
     P.stopGeneration();
-    ui.toast("Stopping…");
+    ui.toast("Останавливаю…");
   }
 
   // The full system prompt for the CURRENT provider and user settings. One
@@ -1829,7 +1838,7 @@
     // "Start session" is allowed ONLY on a blank conversation. Opening an
     // EXISTING conversation must never trigger the bootstrap.
     if (!P.chatIsEmpty() && !A.started) {
-      ui.toast("Open a new, empty conversation to start a session.");
+      ui.toast("Откройте новый пустой диалог, чтобы начать сессию.");
       return;
     }
     A.userStopped = false;
@@ -1853,15 +1862,15 @@
                                // the model makes seconds later)
       if (!alive()) return;
       if (!A.toolList.length) {
-        ui.banner("warn", "Bridge or Studio offline",
-          "Could not fetch Roblox tools. Run start.bat and make sure Roblox Studio is open, then try again.");
+        ui.banner("warn", "Мост или Studio не в сети",
+          "Не удалось получить инструменты Roblox. Запустите start.bat, убедитесь, что Roblox Studio открыта, и повторите.");
         return;
       }
       const modeState = await P.ensureComposerReady("startup");
       if (!alive()) return;
       if (!modeState.ready) {
-        ui.banner("warn", `${P.displayName} mode not ready`,
-          `Could not switch ${P.displayName} to the required mode. Start a new chat or reload the page, then try again.`);
+        ui.banner("warn", `Режим ${P.displayName} не готов`,
+          `Не удалось переключить ${P.displayName} в нужный режим. Начните новый чат или перезагрузите страницу и повторите.`);
         return;
       }
       const prompt = systemPrompt();
@@ -1888,10 +1897,10 @@
         (startRes.kind === "text" && P.isBusyMsg && P.isBusyMsg(startRes.text || ""));
       if (deadStart) {
         diag("start.deadBootstrap", { kind: startRes.kind });
-        ui.banner("warn", "Startup did not complete",
+        ui.banner("warn", "Запуск не завершён",
           startRes.kind === "context_limit"
-            ? `${P.displayName} refused this chat for the agent (context limit here). Open a new chat and press Start again.`
-            : `${P.displayName} did not answer the startup prompt (${startRes.kind}). Reload this page or open a new chat, then press Start again.`);
+            ? `${P.displayName} отклонил этот чат для агента (лимит контекста). Откройте новый чат и нажмите Start снова.`
+            : `${P.displayName} не ответил на стартовый промпт (${startRes.kind}). Перезагрузите страницу или откройте новый чат и нажмите Start снова.`);
         return;
       }
 
@@ -1899,7 +1908,7 @@
       const firstName = startRes.calls && startRes.calls[0] && startRes.calls[0].tool;
       if (startRes.kind === "tool" && startRes.calls && startRes.calls.length === 1 &&
           (firstName === "list_commands" || firstName === "list_tools")) {
-        decorate.toolBox(startRes.item, "Loading commands", "run", "", true);
+        decorate.toolBox(startRes.item, "Загрузка команд", "run", "", true);
         const toolFeedback = await runTool(startRes.calls[0]);
         // Roblox down short-circuits list_commands into a plain "offline" note
         // (main.js, list_commands handler) instead of the real catalogue - detect
@@ -1908,7 +1917,7 @@
         // attached, so A.toolList still has 25+ entries that were never actually
         // usable this boot).
         if (/Roblox Studio is currently OFFLINE/.test(toolFeedback)) {
-          decorate.toolBox(startRes.item, "Loading commands", "err", "Roblox offline", true);
+          decorate.toolBox(startRes.item, "Загрузка команд", "err", "Roblox не в сети", true);
         } else {
           // Count what the model ACTUALLY received: list_commands is scoped to the
           // primary Roblox server (main.js ~629), so showing A.toolList.length (every
@@ -1916,7 +1925,7 @@
           // count and made it look like all servers were loaded at once. Count the
           // Roblox-scoped tools instead, matching the real result.
           const robloxCount = A.toolList.filter((t) => (t.server || "roblox") === "roblox").length;
-          decorate.toolBox(startRes.item, "Loading commands", "done", `${robloxCount} commands`, true);
+          decorate.toolBox(startRes.item, "Загрузка команд", "done", `команд: ${robloxCount}`, true);
         }
         const base2 = await submitAndGetBase(toolFeedback);
         const readyRes = await waitForResponse(base2); // wait for "I'm ready" reply
@@ -1926,9 +1935,9 @@
       A.started = true;
       rememberSession(P.conversationKey()); // survives virtualization AND reloads
       ui.setStarted(true);
-      ui.toast(`Agent ready. Ask ${P.displayName} to build something in Roblox.`);
+      ui.toast(`Агент готов. Попросите ${P.displayName} построить что-нибудь в Roblox.`);
     } catch (e) {
-      if (alive()) ui.banner("warn", "Startup failed", String((e && e.message) || e));
+      if (alive()) ui.banner("warn", "Сбой запуска", String((e && e.message) || e));
     } finally {
       // Only tear down our OWN starting state. If we were superseded (the user
       // opened another chat), the newer flow / syncSessionState owns it now.
@@ -2029,7 +2038,7 @@
       camoFused = true;
       for (const it of items) resetDecoration(it);
       diag("camo.fused", { hidden, total: items.length });
-      ui.toast("Camouflage disabled this load - too many turns were hidden at once.");
+      ui.toast("Маскировка отключена до перезагрузки - скрыто слишком много сообщений.");
     } catch {}
   }
 
@@ -2208,8 +2217,8 @@
           // result is the only one in the conversation with no visible outcome.
           const m = txt.match(/Output of '([^']+)'/);
           this.chip(item, {
-            label: "Reminder",
-            detail: m ? `with ${m[1]} result` : "",
+            label: "Напоминание",
+            detail: m ? `с результатом ${m[1]}` : "",
             category: "remind", phase: "remind", cls: "sys", whole: true,
           });
           item.dataset.zs = "resend";
@@ -2222,7 +2231,7 @@
       if (txt.includes(ZS.SYS_MARKER)) {
         const phase = A.starting ? "run" : "sys";
         if (item.dataset.zs !== "sys" || item.dataset.zphase !== phase || chipGone) {
-          this.chip(item, { label: "Starting Up", category: "tool", phase, cls: "sys", whole: true });
+          this.chip(item, { label: "Запуск", category: "tool", phase, cls: "sys", whole: true });
           item.dataset.zphase = phase;
         }
         return;
@@ -2241,7 +2250,7 @@
         const sig = (m ? m[1] : "note") + "|" + (isErr ? "err" : hasImg ? "img" : "result");
         if (item.dataset.zsig !== sig || !item.classList.contains("zs-hidden") || chipGone) {
           this.chip(item, {
-            label: m ? `${m[1]} · result` : "result",
+            label: m ? `${m[1]} · результат` : "результат",
             category: hasImg ? "screen" : m ? ZS.toolCategory(m[1]) : "tool",
             body: txt, phase: isErr ? "err" : "result",
             cls: isErr ? "err" : "result", whole: true,
@@ -2298,7 +2307,7 @@
           const expired = Date.now() - armedAt > 6000;    // safety fallback
           if (!replaced && !expired) {
             const nm = ZSParse.toolNameFromText(txt) || "command";
-            this.toolBox(item, nm, "err", "stopped", false);
+            this.toolBox(item, nm, "err", "остановлено", false);
             return;
           }
           delete item.dataset.zRegenLen;
@@ -2430,7 +2439,7 @@
         const pendingExec = !stopped && !orphanPending && !live &&
           neverRun && item === P.lastAssistant() && Date.now() - A.lastGenAt <= RESUME_FRESH_MS;
         let phase = stopped ? "err" : (orphanPending ? "idle" : ((live || pendingExec) ? "run" : "done"));
-        let detail = stopped ? "stopped" : (orphanPending ? "not run" : "");
+        let detail = stopped ? "остановлено" : (orphanPending ? "не запущено" : "");
         // A DSML turn is the model calling a tool in its OWN markup, which can
         // never be executed - it always resolves to the "dsml" parse_error. So
         // once it has FINISHED streaming, "waiting to run" (spinner) and "not
@@ -2443,9 +2452,9 @@
         // - the chip paints "run" as it streams, then repaints red here the
         // moment generation ends. When our error result lands below, the
         // error-aware settle just below is skipped (phase is no longer "done") so
-        // the more precise "bad format" wording survives.
+        // the more precise "неверный формат" wording survives.
         if (!stopped && !live && phase !== "err" && ZSParse.DSML_RE.test(txt)) {
-          phase = "err"; detail = "wrong format";
+          phase = "err"; detail = "неверный формат";
         }
         // Error-aware settle: a command whose injected result RIGHT BELOW is an
         // ERROR must never wear a green ✓. The loop paints this correctly while
@@ -2545,7 +2554,7 @@
           && item.querySelector(".zs-chip")) {
         const tx = item.querySelector(".zs-chip-tx");
         const name = ZSParse.toolNameFromText(txt) || (tx && tx.textContent) || "tool";
-        this.toolBox(item, name, "err", "stopped", false);
+        this.toolBox(item, name, "err", "остановлено", false);
         return;
       }
 
@@ -2583,7 +2592,7 @@
         while (item && !(item.dataset && item.dataset.zStopped)) item = item.parentElement;
         if (item && item.dataset.zphase !== "err") {
           const tx = chip.querySelector(".zs-chip-tx");
-          this.toolBox(item, (tx && tx.textContent) || "tool", "err", "stopped", false);
+          this.toolBox(item, (tx && tx.textContent) || "tool", "err", "остановлено", false);
         }
       }
     },
@@ -2613,12 +2622,12 @@
           <span id="zs-brand">Studio Agent <span class="zs-free">v${EXT_VERSION}</span></span>
           <span id="zs-state"></span>
           <button type="button" id="zs-action"></button>
-          <button type="button" id="zs-stop" hidden>■ Stop</button>
-          <button type="button" id="zs-switch" aria-label="Switch AI and options" title="Switch AI, custom prompt, support"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <button type="button" id="zs-support" aria-label="More options" title="More options"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+          <button type="button" id="zs-stop" hidden>■ Стоп</button>
+          <button type="button" id="zs-switch" aria-label="Сменить ИИ и настройки" title="Сменить ИИ, свой промпт, поддержка"><span id="zs-switch-name"></span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <button type="button" id="zs-support" aria-label="Ещё" title="Ещё"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
         </div>
         <div id="zs-menu" hidden></div>
-        ${P.unstableWarning ? `<button type="button" id="zs-unstable" aria-label="Provider may be unstable" hidden>⚠ unstable</button>` : ""}
+        ${P.unstableWarning ? `<button type="button" id="zs-unstable" aria-label="Провайдер может быть нестабилен" hidden>⚠ нестабильно</button>` : ""}
       `;
       document.documentElement.appendChild(root);
       bar = root.querySelector("#zs-bar");
@@ -2812,7 +2821,7 @@
         const current = s.name.toLowerCase() === here;
         const label = `<span class="zs-site-name"><span>${s.name}</span><span class="zs-site-host">${hostOf(s.url)}</span></span>`;
         sites += current
-          ? `<div class="zs-site-opt zs-site-here">${label}<span class="zs-site-badge">active</span></div>`
+          ? `<div class="zs-site-opt zs-site-here">${label}<span class="zs-site-badge">активен</span></div>`
           : `<button type="button" class="zs-site-opt" data-u="${s.url}">${label}<span class="zs-site-go">&rarr;</span></button>`;
       }
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -2821,34 +2830,34 @@
       // is already the main Studio Agent dot elsewhere) and no remove button (it's
       // the primary server, protected bridge-side too).
       let mcpList =
-        `<div class="zs-mcp-item zs-mcp-item-primary"><div class="zs-mcp-info"><span class="zs-mcp-name">Roblox Studio</span><span class="zs-mcp-url">primary - always connected</span></div></div>`;
+        `<div class="zs-mcp-item zs-mcp-item-primary"><div class="zs-mcp-info"><span class="zs-mcp-name">Roblox Studio</span><span class="zs-mcp-url">основной - всегда подключён</span></div></div>`;
       mergedServers.forEach((s, i) => {
         // alive === undefined -> the bridge hasn't reported this server's health
         // yet (just added/removed, still restarting) - shown neutral, not red.
         const healthClass = s.alive === true ? "on" : s.alive === false ? "off" : "unknown";
-        const healthTitle = s.alive === true ? `${s.tools || 0} tools available` : s.alive === false ? "offline" : "status unknown";
+        const healthTitle = s.alive === true ? `инструментов: ${s.tools || 0}` : s.alive === false ? "не в сети" : "статус неизвестен";
         mcpList += `<div class="zs-mcp-item"><span class="zs-mcp-health zs-mcp-health-${healthClass}" title="${healthTitle}"></span><div class="zs-mcp-info"><span class="zs-mcp-name">${esc(s.name)}</span><span class="zs-mcp-url">${esc(s.command || s.id)}</span></div><button type="button" class="zs-mcp-remove" data-id="${esc(s.id)}" title="Remove">✕</button></div>`;
       });
       menuEl.innerHTML =
         `<div class="zs-menu-head"><span class="zs-menu-logo">Studio Agent</span><span class="zs-menu-tag">v${EXT_VERSION}</span></div>
          <section class="zs-menu-sec">
-           <div class="zs-sec-label"><span>Switch AI</span></div>
+           <div class="zs-sec-label"><span>Сменить ИИ</span></div>
            ${sites}
          </section>
          <section class="zs-menu-sec">
-           <div class="zs-sec-label"><span>Custom prompt</span></div>
-           <div class="zs-menu-note">Added below the system prompt on every new session. The built-in prompt can't be edited.</div>
-           <textarea id="zs-set-text" rows="4" placeholder="e.g. Always comment your Luau code. Prefer small modular scripts."></textarea>
-           <div class="zs-set-row"><button type="button" id="zs-set-save">Save</button><span id="zs-set-status"></span></div>
+           <div class="zs-sec-label"><span>Свой промпт</span></div>
+           <div class="zs-menu-note">Добавляется под системный промпт в каждой новой сессии. Встроенный промпт изменить нельзя.</div>
+           <textarea id="zs-set-text" rows="4" placeholder="напр. Всегда комментируй код Luau. Предпочитай небольшие модульные скрипты."></textarea>
+           <div class="zs-set-row"><button type="button" id="zs-set-save">Сохранить</button><span id="zs-set-status"></span></div>
          </section>
          <section class="zs-menu-sec">
-           <div class="zs-sec-label"><span>MCP servers</span></div>
-           <div class="zs-menu-note">Roblox Studio is always connected (primary). Add another MCP server (e.g. Blender, Sketchfab) as an addon - the bridge restarts briefly to load it. Experimental.</div>
+           <div class="zs-sec-label"><span>MCP-серверы</span></div>
+           <div class="zs-menu-note">Roblox Studio подключена всегда (основной). Добавьте другой MCP-сервер (напр. Blender, Sketchfab) как дополнение - мост ненадолго перезапустится. Экспериментально.</div>
            ${mcpList}
            <div class="zs-mcp-sep"></div>
-           <input id="zs-mcp-name" class="zs-mcp-field" placeholder="Name, e.g. Blender" />
-           <input id="zs-mcp-url" class="zs-mcp-field" placeholder="Start command, e.g. npx -y @some/mcp-server" />
-           <div class="zs-set-row"><button type="button" id="zs-mcp-add">Add server</button><span id="zs-mcp-status"></span></div>
+           <input id="zs-mcp-name" class="zs-mcp-field" placeholder="Название, напр. Blender" />
+           <input id="zs-mcp-url" class="zs-mcp-field" placeholder="Команда запуска, напр. npx -y @some/mcp-server" />
+           <div class="zs-set-row"><button type="button" id="zs-mcp-add">Добавить сервер</button><span id="zs-mcp-status"></span></div>
          </section>`;
       const open = (url) => { try { window.open(url, "_blank", "noopener"); } catch {} menuEl.hidden = true; };
       menuEl.querySelectorAll("button.zs-site-opt").forEach((b) =>
@@ -2860,7 +2869,7 @@
       saveBtn.addEventListener("click", () => {
         customPrompt = ta.value;
         try { chrome.storage.local.set({ zsCustomPrompt: customPrompt }); } catch {}
-        status.textContent = "Saved ✓";
+        status.textContent = "Сохранено ✓";
         setTimeout(() => { status.textContent = ""; }, 1600);
       });
       const mcpNameEl = menuEl.querySelector("#zs-mcp-name");
@@ -2876,7 +2885,7 @@
         mcpAddBtn.disabled = on;
         menuEl.querySelectorAll(".zs-mcp-remove").forEach((b) => (b.disabled = on));
         mcpStatus.innerHTML = on
-          ? `<span class="zs-mcp-spin-row"><span class="zs-mcp-spin"></span>${label || "Restarting bridge…"}</span>`
+          ? `<span class="zs-mcp-spin-row"><span class="zs-mcp-spin"></span>${label || "Перезапуск моста…"}</span>`
           : "";
       }
 
@@ -2885,11 +2894,11 @@
           if (mcpBusy) return;
           const id = b.dataset.id;
           if (!id) return;
-          setMcpBusy(true, "Restarting bridge…");
+          setMcpBusy(true, "Перезапуск моста…");
           const r = await bg({ type: "remove_server", server_id: id });
           if (!r || !r.ok) {
             setMcpBusy(false);
-            mcpStatus.textContent = (r && r.error) || "Couldn't remove server";
+            mcpStatus.textContent = (r && r.error) || "Не удалось удалить сервер";
             setTimeout(() => { if (!mcpBusy) mcpStatus.textContent = ""; }, 2400);
             return;
           }
@@ -2904,17 +2913,17 @@
         const name = mcpNameEl.value.trim();
         const command = mcpUrlEl.value.trim();
         if (!name || !command) {
-          mcpStatus.textContent = "Name and command required";
+          mcpStatus.textContent = "Нужны название и команда";
           setTimeout(() => { if (!mcpBusy) mcpStatus.textContent = ""; }, 1800);
           return;
         }
         const id = mcpSlug(name);
         const { command: cmd, args } = splitCommand(command);
-        setMcpBusy(true, "Restarting bridge…");
+        setMcpBusy(true, "Перезапуск моста…");
         const r = await bg({ type: "add_server", server_id: id, command: cmd, args });
         if (!r || !r.ok) {
           setMcpBusy(false);
-          mcpStatus.textContent = (r && r.error) || "Couldn't add server";
+          mcpStatus.textContent = (r && r.error) || "Не удалось добавить сервер";
           setTimeout(() => { if (!mcpBusy) mcpStatus.textContent = ""; }, 2400);
           return;
         }
@@ -2938,14 +2947,14 @@
       setupCard.id = "zs-setup";
       setupCard.hidden = true;
       setupCard.innerHTML =
-        `<div id="zs-setup-head"><span id="zs-setup-logo">Studio Agent</span><span id="zs-setup-tag">Setup</span></div>` +
-        `<div id="zs-setup-sub">The <b>Bridge</b> is what connects this chat to Roblox Studio. Three steps and you're running.</div>` +
+        `<div id="zs-setup-head"><span id="zs-setup-logo">Studio Agent</span><span id="zs-setup-tag">Настройка</span></div>` +
+        `<div id="zs-setup-sub"><b>Мост</b> соединяет этот чат с Roblox Studio. Три шага - и всё работает.</div>` +
         `<ol id="zs-setup-steps">` +
-          `<li>Open the folder this extension was loaded from</li>` +
-          `<li>Run <code>start.bat</code> (Windows) or <code>MacOS_Start.command</code> (macOS) - a small window opens</li>` +
-          `<li>Back here, click <b>Start Roblox agent</b></li>` +
+          `<li>Откройте папку, из которой загружено расширение</li>` +
+          `<li>Запустите <code>start.bat</code> (Windows) или <code>MacOS_Start.command</code> (macOS) - откроется небольшое окно</li>` +
+          `<li>Вернитесь сюда и нажмите <b>Start Roblox agent</b></li>` +
         `</ol>` +
-        `<button type="button" id="zs-setup-dismiss">Got it</button>`;
+        `<button type="button" id="zs-setup-dismiss">Понятно</button>`;
       document.documentElement.appendChild(setupCard);
 
       setupCard.querySelector("#zs-setup-dismiss").addEventListener("click", () => {
@@ -3005,7 +3014,7 @@
       if (A.staleExtension) {
         if (dot) dot.className = "off";
         toneClass = "warn"; warn = true;
-        msg = `<b>Disconnected</b> · reload this page to reconnect`;
+        msg = `<b>Нет связи</b> · перезагрузите страницу для переподключения`;
       }
       // Show "Starting…" for the whole bootstrap. If the user actually leaves for
       // a new (empty) chat, syncSessionState clears A.starting, so this naturally
@@ -3014,8 +3023,8 @@
       else if (A.starting) {
         toneClass = "starting";
         indicator = `<span class="zs-spin"></span>`;
-        msg = `Starting the Roblox agent…`;
-        label = "Starting…"; kind = "starting"; disabled = true;
+        msg = `Запуск агента Roblox…`;
+        label = "Запуск…"; kind = "starting"; disabled = true;
       } else if (A.started) {
         // Prefer the ADVERTISED list length (A.toolList - the AGGREGATE catalogue
         // across every connected MCP server, already filtered by the vision/blocked
@@ -3038,7 +3047,7 @@
           // without this check the bridge dropping fell through to the
           // stale "N tools" text below, reading as if nothing was wrong.
           toneClass = "warn"; warn = true;
-          msg = `<b>Agent active</b> · bridge offline, run start.bat`;
+          msg = `<b>Агент активен</b> · мост не в сети, запустите start.bat`;
         } else if ((placeDown || appDown || studioDown) && addonOk) {
           // DEGRADED session by CHOICE: the user started the agent with Roblox
           // down but other MCP server(s) alive (the "Start agent (Roblox
@@ -3048,21 +3057,21 @@
           // session (warn=false → no zs-state-warn red text). The full nag
           // still shows when NO server is usable (the branches below).
           toneClass = "warn";
-          msg = `<b>Agent active</b>${tools ? ` · ${tools} tools` : ""} · Roblox offline`;
+          msg = `<b>Агент активен</b>${tools ? ` · инструментов: ${tools}` : ""} · Roblox не в сети`;
         } else if (placeDown) {
           toneClass = "warn"; warn = true;
-          msg = `<b>Agent active</b> · open a place in Roblox Studio`;
+          msg = `<b>Агент активен</b> · откройте плейс в Roblox Studio`;
         } else if (appDown || studioDown) {
           toneClass = "warn"; warn = true;
           msg = studioProcUp
-            ? `<b>Agent active</b> · Studio is open but not connected - open <b>Assistant Settings &gt; MCP Servers</b> in Studio`
-            : `<b>Agent active</b> · open Roblox Studio & enable its MCP server`;
+            ? `<b>Агент активен</b> · Studio открыта, но не подключена - откройте в Studio <b>Assistant Settings &gt; MCP Servers</b>`
+            : `<b>Агент активен</b> · откройте Roblox Studio и включите её MCP-сервер`;
         } else {
           toneClass = "active";
           // No inline dot here: the leading status dot already shows green, two
           // dots side by side looked cluttered. The green "Agent active" text
           // carries it.
-          msg = `<b>Agent active</b>${tools ? ` · ${tools} tools` : ""}`;
+          msg = `<b>Агент активен</b>${tools ? ` · инструментов: ${tools}` : ""}`;
         }
       } else if (P.isFreshChat() || P.chatIsEmpty()) {
         // Treat ANY empty chat (no turns yet) as the standby/start case - not just
@@ -3074,38 +3083,38 @@
         // an EXISTING conversation (one that has turns) we did not start.
         if (bridgeOk) {
           toneClass = "standby";
-          msg = `Standby. Start the agent, or just chat.`;
-          label = "▶︎ Start Roblox agent"; kind = "start";
+          msg = `Ожидание. Запустите агента или просто общайтесь.`;
+          label = "▶︎ Запустить агента Roblox"; kind = "start";
         } else if (addonOk) {
           // Roblox is down but another MCP server is live: allow a DEGRADED start
           // (yellow). The agent runs on the other server(s); Roblox tools stay
           // unavailable until Studio is back. Button enabled, but visibly warned.
           toneClass = "warn"; warn = true;
           msg = !A.bridge.connected
-            ? `Run <b>start.bat</b> on your PC.`
+            ? `Запустите <b>start.bat</b> на компьютере.`
             : studioProcUp
-              ? `<b>Studio open but not connected</b> - open <b>Assistant Settings &gt; MCP Servers</b> in Studio, or start without it.`
-              : `<b>Roblox Studio offline</b> - start with your other MCP server(s).`;
-          label = "▶︎ Start agent (Roblox offline)"; kind = "start-degraded";
+              ? `<b>Studio открыта, но не подключена</b> - откройте в Studio <b>Assistant Settings &gt; MCP Servers</b> или запустите без неё.`
+              : `<b>Roblox Studio не в сети</b> - запуск с другими вашими MCP-серверами.`;
+          label = "▶︎ Запустить агента (Roblox не в сети)"; kind = "start-degraded";
         } else {
           toneClass = "warn"; warn = true;
           msg = !A.bridge.connected
-            ? `Run <b>start.bat</b> on your PC.`
+            ? `Запустите <b>start.bat</b> на компьютере.`
             : placeDown
-              ? `Open a <b>place</b> in Roblox Studio.`
+              ? `Откройте <b>плейс</b> в Roblox Studio.`
               : (appDown || studioDown) && studioProcUp
-                ? `Studio is open but not connected - open <b>Assistant Settings &gt; MCP Servers</b> in Studio.`
+                ? `Studio открыта, но не подключена - откройте в Studio <b>Assistant Settings &gt; MCP Servers</b>.`
                 : appDown
-                  ? `Open <b>Roblox Studio</b> &amp; enable its MCP server.`
+                  ? `Откройте <b>Roblox Studio</b> и включите её MCP-сервер.`
                   : studioDown
-                    ? `Open <b>Roblox Studio</b> &amp; enable its MCP server.`
-                    : `Open <b>Roblox Studio</b> for the tools.`;
-          label = "▶︎ Start Roblox agent"; kind = "start";
+                    ? `Откройте <b>Roblox Studio</b> и включите её MCP-сервер.`
+                    : `Откройте <b>Roblox Studio</b> для инструментов.`;
+          label = "▶︎ Запустить агента Roblox"; kind = "start";
         }
         disabled = !bridgeOk && !addonOk;
       } else {
         toneClass = "noagent";
-        msg = `No agent here. Open a new chat to start one.`;
+        msg = `Здесь нет агента. Откройте новый чат, чтобы запустить.`;
       }
       // Parked on visibility: the loop is alive but deliberately frozen because
       // this tab is not the foreground tab of its window. Say so explicitly -
@@ -3114,7 +3123,7 @@
       // background"). No red warn tone: this is a normal, recoverable pause.
       if (A.parked && (A.running || A.starting)) {
         toneClass = "warn"; warn = false;
-        msg = `<b>Paused</b> · bring this tab to the front to continue`;
+        msg = `<b>Пауза</b> · выведите вкладку на передний план, чтобы продолжить`;
       }
       // Provider mode guard: some sites (e.g. Arena) only work in one chat mode.
       // When the provider reports the current mode is unsupported, override the
@@ -3211,14 +3220,14 @@
       // Assistant Settings > MCP Servers inside the already-open Studio.
       const procUp = s.studioProc === true;
       let txt;
-      if (!s.connected) txt = "Bridge offline, run start.bat";
-      else if (!mcpOk) txt = "Bridge OK, open Roblox Studio";
-      else if (noPlace) txt = "Roblox Studio is open but no place is loaded - open a place";
+      if (!s.connected) txt = "Мост не в сети, запустите start.bat";
+      else if (!mcpOk) txt = "Мост работает, откройте Roblox Studio";
+      else if (noPlace) txt = "Roblox Studio открыта, но плейс не загружен - откройте плейс";
       else if (noApp) txt = procUp
-        ? "Studio is open but not connected - in Studio, open Assistant Settings > MCP Servers (or toggle its MCP server off/on)"
-        : "Roblox Studio not connected - open it and enable its MCP server";
-      else if (studioOff) txt = "Studio not connected, enable the MCP server in Roblox Studio";
-      else txt = `Connected · ${totalTools} tools ready`;
+        ? "Studio открыта, но не подключена - в Studio откройте Assistant Settings > MCP Servers (или выключите и включите её MCP-сервер)"
+        : "Roblox Studio не подключена - откройте её и включите MCP-сервер";
+      else if (studioOff) txt = "Studio не подключена, включите MCP-сервер в Roblox Studio";
+      else txt = `Подключено · инструментов: ${totalTools}`;
       dot.title = txt; // full bridge detail on hover over the status dot
       bridgeOk = ok;
       studioDown = studioOff;
@@ -3260,9 +3269,9 @@
       if (root.querySelector(".zs-banner.zs-stale")) return;
       const b = document.createElement("div");
       b.className = "zs-banner limit zs-stale";
-      b.innerHTML = `<div class="zs-banner-t">⚠ Reload this page to reconnect Studio Agent</div>
-        <div class="zs-banner-m">Studio Agent was updated or reloaded while this tab was open, so this page is still running the old copy and commands can no longer run. Your bridge and Roblox Studio are fine - only this page needs refreshing.</div>
-        <div class="zs-banner-acts"><button type="button" class="zs-banner-reload">Reload page</button></div>`;
+      b.innerHTML = `<div class="zs-banner-t">⚠ Перезагрузите страницу, чтобы переподключить Studio Agent</div>
+        <div class="zs-banner-m">Studio Agent был обновлён или перезагружен, пока вкладка была открыта, поэтому страница работает со старой копией и команды больше не выполняются. Мост и Roblox Studio в порядке - нужно только обновить страницу.</div>
+        <div class="zs-banner-acts"><button type="button" class="zs-banner-reload">Перезагрузить</button></div>`;
       b.querySelector(".zs-banner-reload").addEventListener("click", () => location.reload());
       root.appendChild(b);
       bridgeBannerEl = b;
@@ -3279,9 +3288,9 @@
       b.className = "zs-banner limit";
       // The setup tutorial lives INSIDE this banner (not as a separate card) so it
       // can never overlap the alert - the previous standalone onboarding card did.
-      b.innerHTML = `<div class="zs-banner-t">⚠ Lost connection to Studio Agent</div>
-        <div class="zs-banner-m">The Studio Agent bridge stopped on your PC. Restart it (run start.bat and keep Roblox Studio open): the agent will reconnect automatically as soon as it is detected again.</div>
-        <div class="zs-banner-acts"><button type="button" class="zs-banner-x">Close</button></div>`;
+      b.innerHTML = `<div class="zs-banner-t">⚠ Потеряна связь со Studio Agent</div>
+        <div class="zs-banner-m">Мост Studio Agent остановился на вашем компьютере. Перезапустите его (запустите start.bat и держите Roblox Studio открытой): агент переподключится автоматически, как только мост снова появится.</div>
+        <div class="zs-banner-acts"><button type="button" class="zs-banner-x">Закрыть</button></div>`;
       b.querySelector(".zs-banner-x").addEventListener("click", () => { b.remove(); if (bridgeBannerEl === b) bridgeBannerEl = null; });
       root.appendChild(b);
       bridgeBannerEl = b;
@@ -3303,21 +3312,21 @@
       // active turn (not a stop-in-progress).
       if (allow && !A.stopping && stopBtn.dataset.state === "stopping") {
         stopBtn.disabled = false;
-        stopBtn.textContent = "■ Stop";
+        stopBtn.textContent = "■ Стоп";
         delete stopBtn.dataset.state;
       }
       if (was !== stopBtn.hidden) renderBar(); // reflect the action/stop swap
     }
 
     // Instant feedback the moment the user clicks Stop: lock the button into a
-    // disabled "⏳ Stopping…" state so they see it registered, even though the
+    // disabled "⏳ Остановка…" state so they see it registered, even though the
     // loop takes a beat to actually wind down (finish the in-flight tool/await).
     function markStopping() {
       if (!stopBtn) return;
       stopBtn.hidden = false;
       stopBtn.disabled = true;
       stopBtn.dataset.state = "stopping";
-      stopBtn.textContent = "⏳ Stopping…";
+      stopBtn.textContent = "⏳ Остановка…";
       renderBar();
     }
 
@@ -3329,7 +3338,7 @@
       if (A.started || !P.isFreshChat()) return;
       if (!nudged) {
         nudged = true;
-        toast("Tip: click “▶︎ Start Roblox agent” to let the AI control Roblox Studio.");
+        toast("Совет: нажмите «▶︎ Запустить агента Roblox», чтобы ИИ управлял Roblox Studio.");
       }
       if (!actionBtn) return;
       actionBtn.classList.add("zs-flash");
@@ -3613,7 +3622,7 @@
       if (!cover) {
         cover = document.createElement("div");
         cover.id = "zs-input-cover";
-        cover.innerHTML = `<span>Agent is working…</span>`;
+        cover.innerHTML = `<span>Агент работает…</span>`;
         document.documentElement.appendChild(cover);
       }
       cover.dataset.on = "1"; // intent flag: keep the place() loop alive while set
@@ -3768,7 +3777,7 @@
       b.className = `zs-banner ${kind}`;
       b.innerHTML = `<div class="zs-banner-t"></div><div class="zs-banner-m"></div>
         <div class="zs-banner-acts">
-          <button type="button" class="zs-banner-x">Close</button>
+          <button type="button" class="zs-banner-x">Закрыть</button>
         </div>`;
       b.querySelector(".zs-banner-t").textContent = title;
       b.querySelector(".zs-banner-m").textContent = msg;
@@ -3788,7 +3797,7 @@
       hdr.className = "zs-shot-hdr";
       const ttl = document.createElement("span");
       ttl.className = "zs-shot-ttl";
-      ttl.textContent = `${toolName} · ${images.length} image${images.length > 1 ? "s" : ""}`;
+      ttl.textContent = `${toolName} · изображений: ${images.length}`;
       const close = document.createElement("button"); close.type = "button";
       close.className = "zs-shot-x";
       close.textContent = "✕";

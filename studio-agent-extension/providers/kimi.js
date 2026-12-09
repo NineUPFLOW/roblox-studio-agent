@@ -251,7 +251,7 @@ const ZSProvider = (() => {
   // small interval rather than setting it once. The site's real placeholder text
   // is captured the first time we lock so we can restore it on unlock regardless
   // of which (recreated) node is current.
-  const LOCK_MSG = "⏳ Agent working… please wait";
+  const LOCK_MSG = "⏳ Агент работает… подождите";
   let _locked = false, _phTimer = null, _phObs = null, _origPlaceholder = null;
   // Set true only for the brief window typeAndSend re-enables the editor to
   // inject text - so the self-healing lock below doesn't fight the injection.
@@ -460,8 +460,8 @@ const ZSProvider = (() => {
   // into a red warning state and disables Start until the user switches it off.
   function modeWarning() {
     if (nativeAgentModeOn())
-      return `Switch the model picker off <b>K3 Swarm</b> (pick <b>K3</b> or <b>Instantané</b>) - ` +
-        `Kimi's own agentic mode replaces the Studio Agent commands with its native tools and breaks the agent loop.`;
+      return `Уберите в выборе модели <b>K3 Swarm</b> (выберите <b>K3</b> или <b>Instantané</b>) - ` +
+        `собственный агентный режим Kimi подменяет команды Studio Agent своими инструментами и ломает цикл агента.`;
     return "";
   }
 
@@ -575,7 +575,7 @@ const ZSProvider = (() => {
         if (t.length > 8 && t.length < 600 && RE.contextLimit.test(t)) return t.slice(0, 240);
       }
     } catch {}
-    if (!getEditor()) return "The input box disappeared (session ended?).";
+    if (!getEditor()) return "Поле ввода исчезло (сессия закончилась?).";
     return null;
   }
   const isTooLongMsg = (text) => RE.tooLong.test(text);
@@ -794,8 +794,8 @@ const ZSProvider = (() => {
     // runner, etc.) instead of emitting the Studio Agent command blocks that drive
     // Roblox Studio - model behavior, not something the prompt fully prevents.
     unstableWarning:
-      "Kimi sometimes uses its own native tools instead of the Roblox commands (model behavior, not the extension). " +
-      "If it stops acting in Roblox Studio and answers in plain text or runs its own tools, remind it to use the Studio Agent commands - or start a new session.",
+      "Kimi иногда использует свои встроенные инструменты вместо команд Roblox (поведение модели, не расширения). " +
+      "Если он перестал действовать в Roblox Studio и отвечает текстом или запускает свои инструменты, напомните про команды Studio Agent или начните новую сессию.",
     init({ diag: d } = {}) { if (d) diag = d; },
     // turns
     allItems, isUserItem, isAssistantItem, itemText, classifyText,

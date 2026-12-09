@@ -425,7 +425,7 @@ const ZSProvider = (() => {
   // ── Input lock ────────────────────────────────────────────────────────────
   // Real <textarea>: swap placeholder text and set readonly. No re-assert loop
   // needed -- React doesn't recreate this element between inject/clear cycles.
-  const LOCK_MSG = "⏳ Agent working… please wait";
+  const LOCK_MSG = "⏳ Агент работает… подождите";
   let _origPlaceholder = null;
 
   function setInputLock(on) {
@@ -695,7 +695,7 @@ const ZSProvider = (() => {
         if (t.length > 8 && t.length < 600 && (RE.contextLimit.test(t) || RE.usageLimit.test(t))) return t.slice(0, 240);
       }
     } catch {}
-    if (!getEditor()) return "The input box disappeared (session ended?).";
+    if (!getEditor()) return "Поле ввода исчезло (сессия закончилась?).";
     return null;
   }
   const isTooLongMsg = (text) => RE.tooLong.test(text);

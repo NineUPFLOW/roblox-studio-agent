@@ -169,7 +169,7 @@ const ZSProvider = (() => {
     if (on) {
       if (ed.dataset.zsPlaceholder === undefined) ed.dataset.zsPlaceholder = ed.getAttribute("placeholder") || "";
       ed.setAttribute("readonly", "");
-      ed.setAttribute("placeholder", "⏳ Agent working… please wait");
+      ed.setAttribute("placeholder", "⏳ Агент работает… подождите");
     } else {
       ed.removeAttribute("readonly");
       if (ed.dataset.zsPlaceholder != null) ed.setAttribute("placeholder", ed.dataset.zsPlaceholder);
@@ -737,7 +737,7 @@ const ZSProvider = (() => {
         if (t.length > 8 && t.length < 600 && RE.contextLimit.test(t)) return t.slice(0, 240);
       }
     } catch {}
-    if (!getEditor()) return "The input box disappeared (session ended?).";
+    if (!getEditor()) return "Поле ввода исчезло (сессия закончилась?).";
     return null;
   }
 

@@ -2,6 +2,29 @@
 
 All notable changes to Studio Agent are documented here.
 
+## [1.8.0] - 2026-12-09
+
+### Added
+- **New AI sites** via one config-driven provider (`providers/generic.js`):
+  **Grok**, **Perplexity**, **Yandex Alice** and **Google AI Mode** (search
+  page opened with `udm=50`) - each verified live with a full agent loop
+  (system prompt -> `list_commands` -> result -> reply). **Claude** (claude.ai)
+  is wired from its live markup but its agent loop was not run.
+- **On/off switch in the toolbar popup.** Off = content scripts stay dormant,
+  open chat tabs reload, the toolbar icon shows "ВЫКЛ".
+- **New icon** (16/48/128 px).
+- **Russian UI**: panel, buttons, banners, toasts, chips, popup and menus.
+  Everything sent to the model (prompts, tool results) stays English.
+- `test-generic.js` (site selection + input-length cap).
+
+### Notes
+- Perplexity caps a query at 8000 chars: long tool results are trimmed (head +
+  tail with a note to the model); the system prompt goes through as a file.
+- Google AI Mode activates only on a page loaded in AI Mode; switching to AI
+  Mode inside an open search needs a tab reload.
+- Mistral (login + terms), Copilot and Duck.ai (region-blocked) were not added:
+  they could not be verified live.
+
 ## [1.7.3] - 2026-11-28
 
 ### Fixed - ChatGPT (redesigned chat, verified live)

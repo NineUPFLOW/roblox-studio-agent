@@ -725,7 +725,7 @@ const ZSProvider = (() => {
         }
       }
     } catch {}
-    if (!getEditor()) return "The input box disappeared (session ended?).";
+    if (!getEditor()) return "Поле ввода исчезло (сессия закончилась?).";
     return null;
   }
   const isTooLongMsg = (text) => RE.tooLong.test(text);

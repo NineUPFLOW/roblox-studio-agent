@@ -12,7 +12,9 @@ AI-чат в браузере → расширение Studio Agent → мост
 
 Расширение работает внутри страницы чата: над полем ввода появляется панель Studio Agent. Когда вы описываете задачу, она превращается в команды, которые уходят на мост (`bridge.py`), а мост исполняет их в Roblox Studio через встроенный MCP-сервер.
 
-Поддерживаются девять AI-сервисов: **DeepSeek** (chat.deepseek.com, рекомендуемый), **ChatGPT** (chatgpt.com), **Google Gemini** (gemini.google.com), **Kimi** (kimi.ai), **GLM** (chat.z.ai), **Qwen** (chat.qwen.ai), **Arena** (arena.ai), **Meta AI** (meta.ai) и **OpenHands Canvas** (app.all-hands.dev/canvas).
+Поддерживаются AI-сервисы: **DeepSeek** (chat.deepseek.com, рекомендуемый), **ChatGPT** (chatgpt.com), **Google Gemini** (gemini.google.com), **Grok** (grok.com), **Perplexity** (perplexity.ai), **Алиса** (alice.yandex.ru), **режим ИИ в поиске Google** (google.com, вкладка «Режим ИИ»), **Claude** (claude.ai), **Kimi** (kimi.ai), **GLM** (chat.z.ai), **Qwen** (chat.qwen.ai), **Arena** (arena.ai), **Meta AI** (meta.ai) и **OpenHands Canvas** (app.all-hands.dev/canvas).
+
+Расширение можно включать и выключать прямо в Chrome: нажмите на значок Studio Agent и переключите «Расширение включено». Открытые вкладки чатов перезагрузятся, на выключенном значке появится «ВЫКЛ».
 
 Особенности по провайдерам:
 
@@ -50,9 +52,9 @@ AI-чат в браузере → расширение Studio Agent → мост
 
 ### 4. Начните сессию
 
-Откройте https://chat.deepseek.com (рекомендуется) или chatgpt.com, gemini.google.com, www.kimi.ai, chat.z.ai, chat.qwen.ai, arena.ai, www.meta.ai, app.all-hands.dev/canvas и создайте новый чат. Над полем ввода появится панель Studio Agent. Нажмите **Start session** и опишите, что нужно построить.
+Откройте https://chat.deepseek.com (рекомендуется) или chatgpt.com, gemini.google.com, grok.com, perplexity.ai, alice.yandex.ru, google.com (вкладка «Режим ИИ»), claude.ai, www.kimi.ai, chat.z.ai, chat.qwen.ai, arena.ai, www.meta.ai, app.all-hands.dev/canvas и создайте новый чат. Над полем ввода появится панель Studio Agent. Нажмите **Запустить агента Roblox** и опишите, что нужно построить.
 
-> Панель работает только на этих адресах: chat.deepseek.com, chatgpt.com, gemini.google.com, kimi.ai, chat.z.ai, chat.qwen.ai, arena.ai, meta.ai и app.all-hands.dev. На других сайтах она не появится.
+> Панель работает только на этих адресах: chat.deepseek.com, chatgpt.com, gemini.google.com, grok.com, perplexity.ai, alice.yandex.ru, google.com (только «Режим ИИ»), claude.ai, kimi.ai, chat.z.ai, chat.qwen.ai, arena.ai, meta.ai и app.all-hands.dev. На других сайтах она не появится.
 > OpenHands Canvas — это облачное приложение app.all-hands.dev/canvas, нужен аккаунт OpenHands. Самостоятельно размещённый инстанс тоже работает, но перед загрузкой расширения добавьте его адрес в `host_permissions` и `content_scripts` в `manifest.json`.
 
 ## Что умеет AI

@@ -557,13 +557,13 @@ const TEXT = 'result\n```json\n' + fenced + "\n```\nkeep going";
   // ── 6. modes & errors ────────────────────────────────────────────────────
   console.log("\nmodes / errors");
   makePage({ rows: [], plan: true });
-  ok(/Plan mode/.test(P.modeWarning()), "plan mode warns (it can only write a plan)");
-  ok(/Plan mode/.test(P.scanError() || ""), "plan mode also aborts a running turn (it can be toggled mid-session now)");
+  ok(/Plan/.test(P.modeWarning()), "plan mode warns (it can only write a plan)");
+  ok(/Plan/.test(P.scanError() || ""), "plan mode also aborts a running turn (it can be toggled mid-session now)");
   makePage({ rows: [] });
   eq(P.scanError(), null, "back on Code → the mid-session plan abort clears");
   makePage({ rows: [], automation: true, noComposer: true });
   eq(P.getEditor(), null, "the Automations composer is refused (submitting there CREATES AN AUTOMATION)");
-  ok(/Automations composer/.test(P.modeWarning()), "…with an explanation before Start");
+  ok(/Automations/.test(P.modeWarning()), "…with an explanation before Start");
   makePage({ rows: [], banner: "HTTP request failed (429): rate limit exceeded" });
   ok(/429|rate limit/i.test(P.scanError() || ""), "a visible error banner is reported");
   makePage({ rows: [], banner: "This conversation exceeded the context limit" });

@@ -335,7 +335,7 @@ const ZSProvider = (() => {
     if (on) {
       if (ed.dataset.zsPlaceholder === undefined) ed.dataset.zsPlaceholder = ed.getAttribute("placeholder") || "";
       ed.setAttribute("readonly", "");
-      ed.setAttribute("placeholder", "⏳ Agent working… please wait");
+      ed.setAttribute("placeholder", "⏳ Агент работает… подождите");
     } else {
       ed.removeAttribute("readonly");
       if (ed.dataset.zsPlaceholder != null) ed.setAttribute("placeholder", ed.dataset.zsPlaceholder);
@@ -601,9 +601,9 @@ const ZSProvider = (() => {
   // idle - the OTHER `hover:bg-*` classes always present don't match this
   // substring check). Detection fails CLOSED for safety only on a positive match.
   const UNSUPPORTED_MODES = [
-    { route: /^\/code\//, aria: "Code", label: "Build Apps", tip: "the <b>Code</b> button" },
-    { route: /^\/search\//, aria: "Search", label: "Web Search", tip: "the <b>Search</b> (globe) button" },
-    { route: /^\/image\//, aria: "Image", label: "Generate Image", tip: "the <b>Image</b> button" },
+    { route: /^\/code\//, aria: "Code", label: "Build Apps", tip: "кнопку <b>Code</b>" },
+    { route: /^\/search\//, aria: "Search", label: "Web Search", tip: "кнопку <b>Search</b> (глобус)" },
+    { route: /^\/image\//, aria: "Image", label: "Generate Image", tip: "кнопку <b>Image</b>" },
   ];
   function activeUnsupportedMode() {
     for (const m of UNSUPPORTED_MODES) {
@@ -670,14 +670,14 @@ const ZSProvider = (() => {
   function modeWarning() {
     const um = activeUnsupportedMode();
     if (um)
-      return `Turn off <b>${um.label}</b> (${um.tip} in the composer) - ` +
-        `Studio Agent only works in plain chat. ${um.label} mode uses a different ` +
-        `output surface and breaks the agent loop.`;
+      return `Отключите <b>${um.label}</b> (${um.tip} в поле ввода) - ` +
+        `Studio Agent работает только в обычном чате. Режим ${um.label} использует другой ` +
+        `вывод и ломает цикл агента.`;
     if (isSupportedMode()) return "";
     const m = currentMode();
-    const name = m ? m.charAt(0).toUpperCase() + m.slice(1) : "another mode";
-    return `Switch the mode dropdown to <b>Chat</b> - Studio Agent only works in ` +
-      `Chat (Direct) mode (current: <b>${name}</b>).`;
+    const name = m ? m.charAt(0).toUpperCase() + m.slice(1) : "другой режим";
+    return `Переключите список режимов на <b>Chat</b> - Studio Agent работает только в ` +
+      `режиме Chat (Direct) (сейчас: <b>${name}</b>).`;
   }
 
   // A bot-check challenge is on screen (Cloudflare Turnstile / hCaptcha /
@@ -785,7 +785,7 @@ const ZSProvider = (() => {
     } catch {}
     if (!getEditor()) {
       if (dismissAgentFeedback()) return null; // Agent's feedback card, not a dead chat
-      return "The input box disappeared (session ended?).";
+      return "Поле ввода исчезло (сессия закончилась?).";
     }
     return null;
   }

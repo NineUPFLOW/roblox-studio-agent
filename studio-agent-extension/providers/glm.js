@@ -209,7 +209,7 @@ const ZSProvider = (() => {
     if (on) {
       if (!ed.dataset.zsPlaceholder) ed.dataset.zsPlaceholder = ed.getAttribute("placeholder") || "";
       ed.setAttribute("readonly", "");
-      ed.setAttribute("placeholder", "⏳ Agent working… please wait");
+      ed.setAttribute("placeholder", "⏳ Агент работает… подождите");
     } else {
       ed.removeAttribute("readonly");
       if (ed.dataset.zsPlaceholder != null) ed.setAttribute("placeholder", ed.dataset.zsPlaceholder);
@@ -397,7 +397,7 @@ const ZSProvider = (() => {
         if (t.length > 8 && t.length < 600 && RE.contextLimit.test(t)) return t.slice(0, 240);
       }
     } catch {}
-    if (!getEditor()) return "The input box disappeared (session ended?).";
+    if (!getEditor()) return "Поле ввода исчезло (сессия закончилась?).";
     return null;
   }
   const isTooLongMsg = (text) => RE.tooLong.test(text);
@@ -576,9 +576,9 @@ const ZSProvider = (() => {
     // again later" (a z.ai server issue, NOT the extension). Prefer the GLM-5.2
     // model and retry off-peak.
     unstableWarning:
-      "GLM (z.ai) can be unstable: when its servers are busy a turn fails with " +
-      "\"No response, please try again later\" - that's a z.ai issue, not the extension. " +
-      "Prefer the GLM-5.2 model and retry in a moment (or off-peak) if it happens.",
+      "GLM (z.ai) может быть нестабилен: при загрузке серверов ход завершается ошибкой " +
+      "\"No response, please try again later\" - это проблема z.ai, а не расширения. " +
+      "Лучше выбрать модель GLM-5.2 и повторить через минуту (или в непиковое время).",
     // Svelte re-renders the reply's markdown subtree on every update, wiping any
     // chip placed inside it. Anchor chips at the turn-element level instead
     // (redirected into the reply column by chipAnchor).

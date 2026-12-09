@@ -3,7 +3,7 @@ const SUPPORTED_HOSTS = [
   "chat.deepseek.com", "deepseek.com", "chatgpt.com", "chat.openai.com",
   "gemini.google.com", "www.kimi.ai", "kimi.ai",
   "chat.z.ai", "chat.qwen.ai", "arena.ai", "www.meta.ai", "meta.ai",
-  "app.all-hands.dev",
+  "app.all-hands.dev", "claude.ai", "grok.com", "www.perplexity.ai", "perplexity.ai", "alice.yandex.ru",
 ];
 const DEFAULT_AI_URL = "https://chat.deepseek.com/";
 
@@ -21,13 +21,13 @@ function render(s) {
   const ok = mcpOk && !studioOff;
   dot.className = "dot " + (s.connected ? (ok ? "on" : "warn") : "");
   state.textContent = s.connected
-    ? (ok ? "Connected · Roblox Studio ready"
-        : studioOff ? "Studio not connected · enable the MCP server in Studio"
-        : "Bridge OK · open Roblox Studio")
-    : "Bridge offline";
-  tools.textContent = s.connected ? `${s.tools || 0} tools available` : "Run bridge.py";
+    ? (ok ? "Подключено · Roblox Studio готова"
+        : studioOff ? "Studio не подключена · включите MCP-сервер в Studio"
+        : "Мост работает · откройте Roblox Studio")
+    : "Мост не запущен";
+  tools.textContent = s.connected ? `Доступно команд: ${s.tools || 0}` : "Запустите start.bat";
   servers.textContent = s.connected
-    ? list.map((x) => `${x.alive ? "●" : "○"} ${x.id} (${x.alive ? x.tools + " tools" : "down"})`).join("\n")
+    ? list.map((x) => `${x.alive ? "●" : "○"} ${x.id} (${x.alive ? "команд: " + x.tools : "не работает"})`).join("\n")
     : "";
 }
 
@@ -41,9 +41,9 @@ document.getElementById("reconnect").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "reconnect" }, () => setTimeout(refresh, 600));
 });
 document.getElementById("restart").addEventListener("click", (e) => {
-  e.target.textContent = "Restarting…";
+  e.target.textContent = "Перезапуск…";
   chrome.runtime.sendMessage({ type: "restart_mcp" }, () => {
-    e.target.textContent = "⟳ Restart Roblox server";
+    e.target.textContent = "⟳ Перезапустить сервер Roblox";
     setTimeout(refresh, 600);
   });
 });
@@ -67,6 +67,19 @@ document.getElementById("settings").addEventListener("click", () => {
       chrome.tabs.create({ url: DEFAULT_AI_URL });
     }
   });
+});
+
+// Master on/off switch (persisted; background reloads the open chat tabs).
+const enabledBox = document.getElementById("enabled");
+const enabledTxt = document.getElementById("enabledTxt");
+const showEnabled = (on) => {
+  enabledBox.checked = on;
+  enabledTxt.textContent = on ? "Расширение включено" : "Расширение выключено";
+};
+chrome.storage.local.get("zsDisabled").then((r) => showEnabled(!r.zsDisabled));
+enabledBox.addEventListener("change", () => {
+  showEnabled(enabledBox.checked);
+  chrome.runtime.sendMessage({ type: "set_enabled", enabled: enabledBox.checked }, () => void chrome.runtime.lastError);
 });
 
 chrome.runtime.onMessage.addListener((msg) => {
